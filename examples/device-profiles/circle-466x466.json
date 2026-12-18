@@ -1,0 +1,13 @@
+{
+  "key": "circle-466x466",
+  "label": "圆屏 466×466（Watch S3 / S4 / H1）",
+  "shape": "circle",
+  "width": 466,
+  "height": 466,
+  "dpr": 2.0,
+  "ppi": 326,
+  "safe": { "top": 48, "bottom": 48, "left": 48, "right": 48 },
+  "corner_radius": 233,
+  "notes": "圆屏。四个角全是无效像素，任何贴边内容都会被裁掉：左右各留 48 只是下限，标题/按钮还要再往里收。判据是 width/height 恰好为 1。",
+  "source": "小米 Vela 多屏设计文档（官方机型表）"
+}
