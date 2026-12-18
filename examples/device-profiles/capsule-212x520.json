@@ -1,0 +1,13 @@
+{
+  "key": "capsule-212x520",
+  "label": "胶囊屏 212×520（手环 10）",
+  "shape": "capsule",
+  "width": 212,
+  "height": 520,
+  "dpr": 2.0,
+  "ppi": 0,
+  "safe": { "top": 60, "bottom": 52, "left": 14, "right": 14 },
+  "corner_radius": 106,
+  "notes": "比手环 9 宽 20px、高 30px。按 192 宽写死的卡片会留下 20px 空边，用 width-2*safe 计算即可自适应。",
+  "source": "小米 Vela 多屏设计文档（官方机型表）"
+}
