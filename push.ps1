@@ -32,7 +32,7 @@ try {
 }
 
 git add -A
-git -c user.name="$User" -c user.email="$User@users.noreply.github.com" commit -q -m "docs: 手环原生应用开发文档（架构/容器格式/ko 模块/ABI/安装器/界面/构建/AI 协作/逆向）" 2>$null
+git -c user.name="$User" -c user.email="$User@users.noreply.github.com" commit -q -m "docs: 手环原生应用开发文档（环境/机型/模块/容器/ABI/界面/移植/构建/AI 协作/排障）" 2>$null
 git remote remove origin 2>$null
 git remote add origin "https://$User`:$Token@github.com/$User/$Repo.git"
 git push -u origin main
