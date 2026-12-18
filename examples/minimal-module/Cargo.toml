@@ -1,0 +1,24 @@
+[package]
+name = "minimal_module"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "minimal_module"
+# 必须 staticlib：rust-lld -r 吃的是 .a 里的目标文件
+crate-type = ["staticlib"]
+
+[profile.dev]
+opt-level = "s"
+panic = "abort"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+codegen-units = 1
+debug = false
+
+[dependencies]
+# 不依赖 std，不用任何 crate
