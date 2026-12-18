@@ -1,0 +1,13 @@
+{
+  "key": "capsule-192x490",
+  "label": "胶囊屏 192×490（手环 9）",
+  "shape": "capsule",
+  "width": 192,
+  "height": 490,
+  "dpr": 2.0,
+  "ppi": 0,
+  "safe": { "top": 56, "bottom": 48, "left": 12, "right": 12 },
+  "corner_radius": 96,
+  "notes": "窄长屏。宽度只有 192px，一行最多放 12~14 个汉字，正文必须改成单列 + 上下滚动；两侧圆角会吃掉左右各 12px。",
+  "source": "小米 Vela 多屏设计文档（官方机型表）"
+}
