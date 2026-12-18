@@ -1,0 +1,22 @@
+[package]
+name = "settings_app"
+version = "0.2.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[lib]
+name = "settings_app"
+crate-type = ["staticlib"]
+
+[profile.dev]
+opt-level = "s"
+panic = "abort"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[dependencies]
