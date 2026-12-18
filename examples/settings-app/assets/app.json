@@ -1,0 +1,16 @@
+{
+  "name": "settings_app",
+  "display": "设置示例",
+  "version": "0.2.0",
+  "package": "979820260927",
+  "entry": "main.lua",
+  "profiles": ["rect-336x480", "capsule-192x490", "capsule-212x520", "rect-432x514", "circle-466x466"],
+  "module": {
+    "file": "settings_app.ko",
+    "symbols": ["module_main", "on_create", "on_resume", "on_pause", "on_ui_destroy", "on_key", "version"]
+  },
+  "res": {
+    "dir": "/data/local/tmp/settings_app/res",
+    "files": []
+  }
+}
