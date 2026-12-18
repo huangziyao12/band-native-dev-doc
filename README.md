@@ -1,84 +1,110 @@
-# 手环原生应用开发文档（小米手环 10 Pro / p67）
+# 小米手环原生应用开发指南
 
-> 面向"内核模块 + Lua 安装器"这一类**原生应用**的开发手册。写完它的目的很直接：
-> 让你（或你的 AI）在没有作者在旁边讲解的情况下，能独立做出一个能在手环桌面上开图标、
-> 能点、能读写文件、能联网页控制台的应用，并且知道每一步为什么必须这么做。
->
-> 参考实现：[WenHuaYiYang/Chaos-Module](https://github.com/WenHuaYiYang/Chaos-Module)（上游）、
-> [Sodaol/Chaos-Module-9p](https://github.com/Sodaol/Chaos-Module-9p)（分支/衍生）。
-> 本手册里的格式与字段都经过真实安装包逐字节核对，核对工具见第 10 章。
+从装工具链到做出能装进手环的应用，一份照着敲就能跑通的教程。三档难度、三个示例工程、六个机型档案，全在本仓库里。
 
-## 这类应用到底是什么
+**这份文档只讲开发。** 怎么把已有的安装包拆开、怎么读别人的二进制，不在讨论范围——你需要的信息，全在"从零写一个"这条路径上。
 
-它不是快应用（`.rpk` + JS + CSS），也不是表盘（纯资源包）。它是三样东西焊在一起：
+## 你能做出什么
 
-| 组成 | 形态 | 作用 |
+| 层级 | 产物 | 能力 | 示例 |
+|---|---|---|---|
+| L1 | `.ko` 内核模块 | 能加载、能打日志、能被生命周期调用 | [`examples/minimal-module`](examples/minimal-module) |
+| L2 | `.ko` + 页面绘制 | 画界面、响应按键、按机型自适应 | [`examples/hello-page`](examples/hello-page) |
+| L3 | `.ko` + `p67` 容器 | 可安装、带资源、有安装器、配置持久化 | [`examples/settings-app`](examples/settings-app) |
+
+## 学习路径（按顺序，别跳）
+
+| # | 章节 | 做完你就有 |
 |---|---|---|
-| 内核模块 | ARM ELF32 `ET_REL`，`no_std` Rust 编译，几十~几百 KB | 真正干活的代码：注册 `/dev/chaos`、调固件内部函数、把页面挂进桌面 launcher 链 |
-| 安装器 | p67 容器（`.bin`），里面装一个 `main.lua` | 在设备现有的 Lua 环境里跑，负责部署模块、写开机脚本、和模块握手 |
-| 资源 | 同一个容器里的图标、字体、证书、配置 | 图标给桌面看，字体给界面用，证书给内置 HTTPS |
+| 00 | [开发环境部署](docs/00-开发环境部署.md) | rustup + thumbv8m 目标 + python，并验证工具链是对的 |
+| 01 | [机型矩阵与屏幕适配](docs/01-机型矩阵与屏幕适配.md) | 一眼看出目标机型属于哪档屏幕、安全区怎么定 |
+| 02 | [第一个模块](docs/02-第一个模块.md) | 一个能加载、能在日志里说话的 `.ko` |
+| 03 | [容器与安装器](docs/03-容器与安装器.md) | 一个能被系统安装入口识别并执行的 `.bin` |
+| 04 | [模块工程与链接](docs/04-模块工程与链接.md) | 明白为什么少一个 `.ld` 就编译出空模块 |
+| 05 | [固件 ABI 与能力表](docs/05-固件ABI与能力表.md) | 会自己扩能力表、做版本兼容 |
+| 06 | [界面与绘制](docs/06-界面与绘制.md) | 列表页、开关页、滚动、按键路由 |
+| 07 | [移植到其他机型](docs/07-移植到其他机型.md) | 一份代码覆盖胶囊屏 / 矩形屏 / 圆屏 |
+| 08 | [构建与发版](docs/08-构建与发版.md) | 一条命令出包 + 自检 + 版本三处对齐 |
+| 09 | [用 AI 协作开发](docs/09-AI协作开发.md) | 一套能约束 AI、结果可验证的提示词流程 |
+| 10 | [排障手册](docs/10-排障手册.md) | 加载失败、白屏、装不上时的定位顺序 |
 
-关键点：**模块不编译进固件，也不改固件分区**。它靠"固件自己的 launcher 注册链"把自己挂上去，
-所以卸载只能靠重装/恢复出厂（见第 6 章末尾）。
-
-## 为什么这条路可行
-
-1. 固件里的 `modlib`（模块加载器）接受 `insmod` 语义的 `.ko`，`.init_array` 会在加载时被执行。
-2. 固件导出了足够多的内部函数地址，模块只要按地址调用就能用厂商的 LVGL 界面、文件系统、网络。
-3. 设备上的 Lua 运行时允许跑安装器脚本，安装器因此能做"分步部署 + 握手校验 + 状态回显"。
-
-代价是三条硬约束，写代码前必须先接受：
-
-- **地址绑定固件版本**。换固件要重新标定地址表。
-- **单核、无 MMU、无异常恢复**。越界写就是 HardFault，手环直接重启。
-- **软浮点 ABI**。模块必须按软浮点编译，个别固件函数是硬浮点，需要内联汇编传参。
-
-## 文档索引
-
-| 章 | 内容 | 什么时候看 |
-|---|---|---|
-| [01 环境与机型](docs/01-环境与机型.md) | 设备、固件、工具链、空间要求 | 动手前 |
-| [02 分层架构](docs/02-分层架构.md) | 启动链、模块边界、数据流 | 设计阶段 |
-| [03 p67 容器格式](docs/03-p67容器格式.md) | 逐字段格式 + 造包/改包 | 要装到设备上时 |
-| [04 ko 模块与加载链](docs/04-ko模块与加载链.md) | `no_std` 骨架、入口、链接脚本 | 写模块时 |
-| [05 固件 ABI 与地址表](docs/05-固件ABI与地址表.md) | 地址表组织、软浮点、标定流程 | 调固件函数时 |
-| [06 Lua 安装器与 IPC](docs/06-Lua安装器与IPC协议.md) | `/dev/chaos` 协议、命令字、握手 | 写安装器时 |
-| [07 界面与 LVGL 对象树](docs/07-界面与LVGL对象树.md) | 页面模型、行控件、事件派发、句柄生命周期 | 写界面时 |
-| [08 构建与发版](docs/08-构建与发版.md) | 一条命令流水线、版本号、排障 | 每次发版 |
-| [09 用 AI 写这类程序](docs/09-用AI写这类程序.md) | 提示词模板、任务拆分、校验回路、AI 常犯的错 | 让 AI 代写时 |
-| [10 逆向速查](docs/10-逆向速查.md) | 用 velatool 拆包/读符号/看反汇编 | 研究别人的包时 |
-
-## 五分钟跑通最小闭环
+## 快速开始
 
 ```bash
-# 1. 建骨架（只验加载链，不画界面）
-cargo new --lib mymod && cd mymod
-#    按 docs/04 的 examples/minimal_module.rs 写 lib.rs 与 Cargo.toml
+# 1. 工具链（详见 docs/00）
+rustup target add thumbv8m.main-none-eabi
+rustup component add llvm-tools
 
-# 2. 编译 + 链接（关键：-r --gc-sections -u module_main，并 merge 节区）
-bash tools/build_ko.sh
+# 2. 编译 + 链接 + 铺段 + 自检，一条命令
+./tools/build_ko.sh examples/minimal-module
 
-# 3. 打包成 p67 容器（main.lua 里放部署逻辑）
-python -m velatool p67 pack dist/assets dist/myapp.bin --pkg 979820260926 --name "我的应用"
-
-# 4. 自检容器结构
-python -m velatool p67 inspect dist/myapp.bin
-
-# 5. 用 AstroBox 装进去，重启手环，看桌面有没有图标
+# 3. 自检通过时长这样
+#    ✓ 通过：结构上可以加载
 ```
 
-第 5 步之前，先读第 1 章的"风险"和第 6 章的"卸载与回退"——装错固件版本的模块会让手环反复重启。
+Windows 上没装 git bash 就用手敲版：
 
-## 示例文件
+```powershell
+cd examples\minimal-module
+cargo build --target thumbv8m.main-none-eabi
+rust-lld -r --gc-sections -u module_main -u minimal_ctor `
+  -T ..\..\tools\merge_sections.ld `
+  --whole-archive target\thumbv8m.main-none-eabi\debug\libminimal_module.a --no-whole-archive `
+  -o target\thumbv8m.main-none-eabi\debug\module.ko
+python ..\..\tools\fix_ko_layout.py target\thumbv8m.main-none-eabi\debug\module.ko
+python ..\..\tools\ko_check.py       target\thumbv8m.main-none-eabi\debug\module.ko
+```
 
-| 文件 | 用途 |
-|---|---|
-| `examples/minimal_module.rs` | 最小可加载模块（验加载链 + exec 链） |
-| `examples/merge_sections.ld` | 节区合并脚本（不加则 `.text` 为 0） |
-| `examples/build_ko.sh` | 编译 + 链接 + 修布局一条龙 |
-| `examples/p67_pack.py` | 独立打包/校验脚本（纯标准库，可单独用） |
+## 仓库结构
 
-## 一句话建议
+```
+band-native-dev-doc/
+├── docs/                    教程正文（00→10）
+├── examples/
+│   ├── minimal-module/      示例 1：最小可加载模块
+│   ├── hello-page/          示例 2：一个页面，多机型共用
+│   ├── settings-app/        示例 3：完整应用骨架（页面 + 配置 + 安装器）
+│   └── device-profiles/     机型档案（6 个 JSON，屏幕参数唯一来源）
+└── tools/
+    ├── build_ko.sh          编译 → 链接 → 铺段 → 自检，一条命令
+    ├── merge_sections.ld    合并段（少了它模块里没有指令）
+    ├── fix_ko_layout.py     重排段地址
+    ├── ko_check.py          模块自检（结构层面判定能否加载）
+    ├── zap_syms.py          抹掉符号名（去标识，体积不变）
+    └── p67.py               容器打包 / 查看 / 校验
+```
 
-**先用容器把"装得上、能握手、能读到日志"跑通，再写界面，最后才碰固件函数。**
-顺序反了，出问题时你无法判断是打包错、部署错、还是地址错。
+## 机型支持
+
+| 档案 | 屏幕 | 代表机型 |
+|---|---|---|
+| `rect-336x480` | 矩形 336×480 | 手环 8 Pro / 9 Pro |
+| `capsule-192x490` | 胶囊 192×490 | 手环 9 |
+| `capsule-212x520` | 胶囊 212×520 | 手环 10 |
+| `rect-432x514` | 矩形 432×514 | REDMI Watch 5 |
+| `circle-466x466` | 圆屏 466×466 | Watch S3 / S4 / H1 |
+| `xiaomi-band-10-pro` | 矩形 336×480（待实测复核） | 手环 10 Pro |
+
+屏幕参数取自小米 Vela 多屏设计文档的官方机型表。10 Pro 不在该表中，档案里写清了依据与复核方法，先别当定论。
+
+## 环境要求
+
+| 组件 | 版本 | 用途 |
+|---|---|---|
+| rustup / cargo | 1.78+ | 编译 |
+| `thumbv8m.main-none-eabi` | — | ARM Cortex-M33 目标 |
+| `llvm-tools`（含 rust-lld） | 随 rustup | `-r` 单次链接 |
+| python | 3.9+ | 三个校验/打包脚本，纯标准库，无需 pip |
+| bash（git bash 即可） | — | 跑 `build_ko.sh`；没有就用上面的 PowerShell 版 |
+
+## 三条硬约束（写代码前先接受）
+
+1. **单核、无 MMU、无异常恢复**：越界写就是 HardFault，手环直接重启。所有指针先判空。
+2. **软浮点 ABI**：模块必须按软浮点编译（`-C target-feature=-fpregs`），别指望硬件 FPU。
+3. **能力表随固件走**：不写死函数地址，靠加载器递进来的 `Api` 表；表变了就抬版本号、拒绝加载。
+
+## 约定
+
+- 示例工程按 `docs/00` 装好工具链后可直接 `build_ko.sh`；**仓库不附带预编译产物**，`.ko` 与 `.bin` 一律本地生成。
+- 屏幕尺寸只从 `examples/device-profiles/*.json` 取，代码里不写死像素值。
+- 与固件交互一律走能力表，这是跨机型、跨固件版本的前提。
