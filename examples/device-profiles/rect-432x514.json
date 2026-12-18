@@ -1,0 +1,13 @@
+{
+  "key": "rect-432x514",
+  "label": "矩形屏 432×514（REDMI Watch 5）",
+  "shape": "rect",
+  "width": 432,
+  "height": 514,
+  "dpr": 2.0,
+  "ppi": 0,
+  "safe": { "top": 36, "bottom": 32, "left": 12, "right": 12 },
+  "corner_radius": 60,
+  "notes": "大表盘矩形。像素数约为手环的 2.6 倍，可以上双列布局和更大的字号；反过来把 432 的逻辑搬到 336 上会溢出，必须用比例换算。",
+  "source": "小米 Vela 多屏设计文档（官方机型表）"
+}
