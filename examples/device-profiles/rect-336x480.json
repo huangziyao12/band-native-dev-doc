@@ -1,0 +1,13 @@
+{
+  "key": "rect-336x480",
+  "label": "矩形屏 336×480（手环 8 Pro / 9 Pro）",
+  "shape": "rect",
+  "width": 336,
+  "height": 480,
+  "dpr": 2.1,
+  "ppi": 336,
+  "safe": { "top": 28, "bottom": 24, "left": 8, "right": 8 },
+  "corner_radius": 44,
+  "notes": "最保守的矩形基准机型。所有布局先在这一档跑通，再往胶囊屏和圆屏推。",
+  "source": "小米 Vela 多屏设计文档（官方机型表）"
+}
