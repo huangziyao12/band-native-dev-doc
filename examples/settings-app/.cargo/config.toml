@@ -1,0 +1,8 @@
+[build]
+target = "thumbv8m.main-none-eabi"
+
+[target.thumbv8m.main-none-eabi]
+rustflags = ["-C", "target-cpu=cortex-m33", "-C", "target-feature=-fpregs"]
+
+[net]
+offline = true
