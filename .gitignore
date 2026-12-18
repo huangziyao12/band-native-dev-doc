@@ -1,0 +1,17 @@
+# 构建产物
+dist/
+target/
+*.ko
+*.bin
+!dist/.keep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
