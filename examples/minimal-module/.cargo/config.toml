@@ -1,0 +1,15 @@
+[build]
+target = "thumbv8m.main-none-eabi"
+
+[target.thumbv8m.main-none-eabi]
+rustflags = [
+  # 手环主控是 Cortex-M33；-fpregs 关掉浮点寄存器保存，省掉一批上下文指令
+  "-C", "target-cpu=cortex-m33",
+  "-C", "target-feature=-fpregs",
+  # 静态库阶段不链接，这里只是保证 panic 走 abort
+  "-C", "panic=abort",
+]
+
+[net]
+# 示例不需要联网拉 crate
+offline = true
